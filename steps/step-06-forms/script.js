@@ -19,35 +19,69 @@ function saveUsers(list) {
   localStorage.setItem(USERS_KEY, JSON.stringify(list));
 }
 
-/* TODO 1 · маска телефона (input):
- * оставь только цифры (value.replace(/\D/g, '')), ведущие 7/8 отбрось,
- * собери '+7(' + первые3 + ')-' + следующие3 + '-' + следующие2 + '-' + последние2
- * по мере ввода (недостающие куски просто не добавляй). */
+var FIO_RE = /^[А-ЯЁа-яё-]+ [А-ЯЁа-яё-]+( [А-ЯЁа-яё-]+)?$/;
+var PHONE_RE = /^\+7\(\d{3}\)-\d{3}-\d{2}-\d{2}$/;
+var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var PASS_RE = /^(?=.*[A-Za-zА-Яа-яЁё])(?=.*\d).{8,}$/;
+
+/* Маска: разделитель появляется только перед следующей цифрой, поэтому Backspace работает. */
 document.getElementById('phone').addEventListener('input', function () {
-  // this.value = …
+  var d = this.value.replace(/\D/g, '').replace(/^[78]/, '').slice(0, 10);
+  var result = '';
+  if (d.length > 0) result = '+7(' + d.slice(0, 3);
+  if (d.length > 3) result += ')-' + d.slice(3, 6);
+  if (d.length > 6) result += '-' + d.slice(6, 8);
+  if (d.length > 8) result += '-' + d.slice(8, 10);
+  this.value = result;
 });
 
-/* TODO 2 · регистрация:
- * - проверь ФИО (кириллица, 2–3 слова), телефон (полная маска), email, пароль (≥8, буквы+цифры),
- *   совпадение паролей; каждую ошибку — showError('имяполя', 'понятный текст');
- * - проверь, что email не занят (getUsers);
- * - если ошибок нет: добавь {fio, phone, email, password} в getUsers → saveUsers,
- *   покажи #reg-success («Готово! Теперь войди»), очисти форму.
- * Учебный прототип: пароль открыто. На шаге 9 узнаем, почему на сервере так нельзя. */
 document.getElementById('reg-form').addEventListener('submit', function (e) {
   e.preventDefault();
   clearErrors(this);
-  document.getElementById('reg-success').textContent = '';
-  // …
+  var success = document.getElementById('reg-success');
+  success.textContent = '';
+
+  var user = {
+    fio: document.getElementById('fio').value.trim().replace(/\s+/g, ' '),
+    phone: document.getElementById('phone').value,
+    email: document.getElementById('email').value.trim().toLowerCase(),
+    password: document.getElementById('password').value
+  };
+  var repeat = document.getElementById('password2').value;
+  var users = getUsers();
+  var errors = {};
+
+  if (!FIO_RE.test(user.fio)) errors.fio = 'Укажи 2–3 слова кириллицей';
+  if (!PHONE_RE.test(user.phone)) errors.phone = 'Номер целиком: +7(XXX)-XXX-XX-XX';
+  if (!EMAIL_RE.test(user.email)) errors.email = 'Неверный формат e-mail';
+  else if (users.some(function (u) { return u.email === user.email; })) errors.email = 'Этот e-mail уже зарегистрирован';
+  if (!PASS_RE.test(user.password)) errors.password = 'Не меньше 8 символов, буквы и цифры';
+  if (repeat !== user.password) errors.password2 = 'Пароли не совпадают';
+
+  Object.keys(errors).forEach(function (name) { showError(name, errors[name]); });
+  if (Object.keys(errors).length) return;
+
+  users.push(user); // учебный прототип: пароль открыто, на сервере так нельзя
+  saveUsers(users);
+  this.reset();
+  success.textContent = 'Готово! Теперь войди';
 });
 
-/* TODO 3 · вход:
- * - очисти #login-error;
- * - найди пользователя по email (getUsers), сверь пароль;
- * - неудача (нет email ИЛИ не тот пароль) → #login-error = 'Неверный e-mail или пароль' (одинаковая!);
- * - успех → localStorage[SESSION_KEY] = JSON.stringify({email: …}), сообщение об успехе. */
 document.getElementById('login-form').addEventListener('submit', function (e) {
   e.preventDefault();
-  document.getElementById('login-error').textContent = '';
-  // …
+  var message = document.getElementById('login-error');
+  message.textContent = '';
+  message.className = 'field-error';
+
+  var email = document.getElementById('login-email').value.trim().toLowerCase();
+  var password = document.getElementById('login-password').value;
+  var user = getUsers().find(function (u) { return u.email === email && u.password === password; });
+
+  if (!user) {
+    message.textContent = 'Неверный e-mail или пароль';
+    return;
+  }
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email }));
+  message.className = 'success';
+  message.textContent = 'Вход выполнен, ' + user.fio;
 });

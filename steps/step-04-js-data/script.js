@@ -1,14 +1,24 @@
-/* Шаг 04 · рендер дня из данных.
- * Данные: window.SCHEDULE (подключён в index.html из ../../data/schedule.js).
- * Контракт: renderDay(dayIndex) — глобальная, рисует в #app. См. README.md.
- * Подсказки с готовыми кусками кода — в README, раздел «Подсказки». */
+/* Шаг 04 · рендер дня из данных window.SCHEDULE. */
 
-function renderDay(dayIndex) {
-  // TODO 1: возьми день из SCHEDULE.days[dayIndex]
-  // TODO 2: если дня нет или lessons пуст → «Пар нет» в #app, выход
-  // TODO 3: собери HTML карточек (.lesson-card, .lesson-num = badge; room null → «Дистант»)
-  // TODO 4: вставь заголовок дня (weekday) + карточки в #app через innerHTML
+function lessonCard(lesson) {
+  var room = lesson.room === null ? 'Дистант' : 'ауд. ' + lesson.room;
+  return '<div class="lesson-card" style="border-left-color:' + lesson.color + '">' +
+    '<span class="lesson-num" style="color:' + lesson.color + '">' + lesson.badge + '</span>' +
+    '<div><div class="lesson-subject">' + lesson.subject + '</div>' +
+    '<div class="lesson-meta">' + lesson.start + '–' + lesson.end + ' · ' + lesson.teacher + ' · ' + room + '</div></div>' +
+    '</div>';
 }
 
-// TODO 5: при открытии страницы покажи понедельник
-// renderDay(0);
+function dayHtml(day) {
+  var title = '<h2 class="day-title">' + day.weekday + '</h2>';
+  if (!day.lessons.length) return title + '<p class="empty">Пар нет</p>';
+  return title + day.lessons.map(lessonCard).join('');
+}
+
+function renderDay(dayIndex) {
+  var day = SCHEDULE.days[dayIndex];
+  var app = document.getElementById('app');
+  app.innerHTML = day ? dayHtml(day) : '<p class="empty">Пар нет</p>';
+}
+
+renderDay(0);

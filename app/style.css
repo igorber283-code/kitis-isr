@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #F4F5F7; color: #15171C; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+main { max-width: 900px; margin: 0 auto; padding: 24px 12px 64px; }
+[hidden] { display: none !important; }
+#guest { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+form, #list li { background: #fff; border: 1px solid #E3E6EB; border-radius: 12px; padding: 16px; }
+label { display: block; font-weight: 600; font-size: 14px; margin-top: 10px; }
+input, select { display: block; width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid #C9CED6; border-radius: 9px; font: inherit; }
+button { margin-top: 12px; border: 0; border-radius: 9px; padding: 9px 16px; background: #2D5BE3; color: #fff; font-weight: 700; cursor: pointer; }
+.error { color: #B42318; min-height: 18px; }
+#list { list-style: none; padding: 0; display: grid; gap: 10px; }
+#list li { overflow-wrap: anywhere; border-left: 5px solid #8993A5; }
+#list li.approved { border-left-color: #17663A; }
+#list li.rejected { border-left-color: #B42318; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; background: #EEF0F3; }
+.approved .badge { background: #DCF2E3; color: #17663A; }
+.rejected .badge { background: #FBE3E1; color: #B42318; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions input { width: auto; flex: 1 1 200px; margin-top: 12px; }

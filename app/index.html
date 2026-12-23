@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бронирование аудитории</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Бронирование аудитории</h1>
+
+  <section id="guest">
+    <form id="login-form" novalidate>
+      <h2>Вход</h2>
+      <label>E-mail <input id="login-email" type="email" autocomplete="email"></label>
+      <label>Пароль <input id="login-password" type="password" autocomplete="current-password"></label>
+      <button>Войти</button>
+      <p class="error" id="login-error"></p>
+    </form>
+
+    <form id="reg-form" novalidate>
+      <h2>Регистрация</h2>
+      <label>ФИО <input id="fio" autocomplete="name"></label>
+      <label>Телефон <input id="phone" type="tel" placeholder="+7(___)-___-__-__"></label>
+      <label>E-mail <input id="email" type="email" autocomplete="email"></label>
+      <label>Пароль <input id="password" type="password" autocomplete="new-password"></label>
+      <label>Повтори пароль <input id="password2" type="password" autocomplete="new-password"></label>
+      <button>Зарегистрироваться</button>
+      <p class="error" id="reg-error"></p>
+    </form>
+  </section>
+
+  <section id="cabinet" hidden>
+    <p><span id="who"></span> <button type="button" id="logout">Выйти</button></p>
+
+    <form id="booking-form" novalidate>
+      <h2>Новая заявка</h2>
+      <label>Аудитория <select id="room"></select></label>
+      <label>Дата <input id="date" type="date"></label>
+      <label>Пара <select id="pair"></select></label>
+      <label>Цель <input id="purpose" maxlength="200"></label>
+      <button>Отправить заявку</button>
+      <p class="error" id="booking-error"></p>
+    </form>
+
+    <h2 id="list-title"></h2>
+    <p class="error" id="admin-error"></p>
+    <ul id="list"></ul>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

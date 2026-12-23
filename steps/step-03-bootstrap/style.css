@@ -1,0 +1,33 @@
+/* Свои стили карточки из шага 2. Сетку и отступы страницы даёт Bootstrap. */
+body { background: #F4F5F7; }
+.day-card h2 { font-size: 18px; }
+
+.lessons { display: flex; flex-direction: column; gap: 10px; }
+
+.lesson-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-left: 5px solid var(--subject-color);
+  border-radius: 12px;
+  padding: 14px 18px;
+  background: linear-gradient(90deg, var(--tint-strong) 0%, var(--tint-light) 45%, #FFFFFF 100%);
+}
+
+.lesson-num {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid #E3E6EB;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--subject-color);
+  font-weight: 700;
+}
+
+.lesson-subject { font-weight: 600; }
+.lesson-meta { color: #5B6270; font-size: 13.5px; }

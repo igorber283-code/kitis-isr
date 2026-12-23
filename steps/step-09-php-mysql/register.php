@@ -11,19 +11,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password  = $_POST['password'] ?? '';
     $password2 = $_POST['password2'] ?? '';
 
-    // TODO 1 · валидация (правила шага 6):
-    //   ФИО — кириллица, 2–3 слова; телефон — +7(XXX)-XXX-XX-XX; email — формат;
-    //   пароль — ≥8, буквы и цифры; password2 совпадает.
-    //   Ошибки складывай в $errors['fio'], $errors['email'] и т.д.
+    $fio = preg_replace('/\s+/u', ' ', $fio);
+    $email = mb_strtolower($email);
 
-    // TODO 2 · email не занят?
-    //   $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
-    //   $stmt->execute([$email]); if ($stmt->fetch()) $errors['email'] = 'Этот e-mail уже зарегистрирован';
+    if (!preg_match('/^[А-ЯЁа-яё-]+( [А-ЯЁа-яё-]+){1,2}$/u', $fio) || mb_strlen($fio) > 190) {
+        $errors['fio'] = 'Укажи 2–3 слова кириллицей';
+    }
+    if (!preg_match('/^\+7\(\d{3}\)-\d{3}-\d{2}-\d{2}$/D', $phone)) {
+        $errors['phone'] = 'Формат: +7(912)-345-67-89';
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+        $errors['email'] = 'Неверный формат e-mail';
+    }
+    if (!preg_match('/^(?=.*\p{L})(?=.*\d).{8,}$/u', $password)) {
+        $errors['password'] = 'Не меньше 8 символов, буквы и цифры';
+    }
+    if ($password2 !== $password) {
+        $errors['password2'] = 'Пароли не совпадают';
+    }
 
-    // TODO 3 · если ошибок нет:
-    //   $hash = password_hash($password, PASSWORD_DEFAULT);
-    //   INSERT INTO users (fio, phone, email, password_hash) VALUES (?, ?, ?, ?) — prepare + execute!
-    //   header('Location: login.php'); exit;
+    if (!isset($errors['email'])) {
+        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+        $stmt->execute([$email]);
+        if ($stmt->fetch()) {
+            $errors['email'] = 'Этот e-mail уже зарегистрирован';
+        }
+    }
+
+    if (!$errors) {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $pdo->prepare('INSERT INTO users (fio, phone, email, password_hash) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$fio, $phone, $email, $hash]);
+        header('Location: login.php');
+        exit;
+    }
 }
 ?>
 <!doctype html>
@@ -57,5 +78,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </form>
 <p><a href="login.php">Уже есть аккаунт? Войти</a></p>
 </main>
+<script>
+/* Маска телефона при вводе (проверка всё равно повторяется на сервере). */
+document.querySelector('[name="phone"]').addEventListener('input', function () {
+  var d = this.value.replace(/\D/g, '').replace(/^[78]/, '').slice(0, 10);
+  var result = d.length ? '+7(' + d.slice(0, 3) : '';
+  if (d.length > 3) result += ')-' + d.slice(3, 6);
+  if (d.length > 6) result += '-' + d.slice(6, 8);
+  if (d.length > 8) result += '-' + d.slice(8);
+  this.value = result;
+});
+</script>
 </body>
 </html>

@@ -9,22 +9,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = $_POST['status'] ?? '';
     $reason = trim($_POST['reason'] ?? '');
 
-    // TODO 1 · проверь: $status ∈ ['approved','rejected']; при rejected причина обязательна.
+    $stmt = $pdo->prepare('SELECT * FROM bookings WHERE id = ?');
+    $stmt->execute([$id]);
+    $booking = $stmt->fetch();
 
-    // TODO 2 · если approved — проверь конфликт:
-    //   а) SELECT * FROM bookings WHERE id = ?  (получи room/date/pair заявки)
-    //   б) SELECT id FROM bookings
-    //      WHERE room = ? AND date = ? AND pair = ? AND status = 'approved' AND id <> ?
-    //   в) если нашлась — $msg = 'Аудитория уже занята на эту дату и пару', статус НЕ менять.
-
-    // TODO 3 · UPDATE bookings SET status = ?, reason = ? WHERE id = ?  (prepare + execute!)
-    //          при approved причина = NULL.
+    if (!$booking || $booking['status'] !== 'new') {
+        $msg = 'Эту заявку уже нельзя изменить';
+    } elseif (!in_array($status, ['approved', 'rejected'], true)) {
+        $msg = 'Неизвестный статус';
+    } elseif ($status === 'rejected' && ($reason === '' || mb_strlen($reason) > 255)) {
+        $msg = 'Укажи причину отказа (до 255 символов)';
+    } else {
+        if ($status === 'approved') {
+            $stmt = $pdo->prepare("SELECT id FROM bookings
+                WHERE room = ? AND date = ? AND pair = ? AND status = 'approved' AND id <> ?");
+            $stmt->execute([$booking['room'], $booking['date'], $booking['pair'], $id]);
+            if ($stmt->fetch()) {
+                $msg = $booking['room'] . ' уже занята на ' . date('d.m', strtotime($booking['date']))
+                    . ', ' . $booking['pair'] . ' пара';
+            }
+        }
+        if ($msg === '') {
+            $stmt = $pdo->prepare("UPDATE bookings SET status = ?, reason = ? WHERE id = ? AND status = 'new'");
+            $stmt->execute([$status, $status === 'rejected' ? $reason : null, $id]);
+            header('Location: admin.php');
+            exit;
+        }
+    }
 }
 
-// TODO 4 · все заявки с авторами:
-//   SELECT b.*, u.fio, u.email FROM bookings b JOIN users u ON u.id = b.user_id
-//   ORDER BY b.created_at DESC
-$bookings = []; // замени на результат SELECT
+$bookings = $pdo->query('SELECT b.*, u.fio, u.email FROM bookings b
+    JOIN users u ON u.id = b.user_id ORDER BY b.created_at DESC, b.id DESC')->fetchAll();
 
 $STATUS_RU = ['new' => 'новая', 'approved' => 'подтверждена', 'rejected' => 'отклонена'];
 ?>
@@ -42,11 +57,6 @@ $STATUS_RU = ['new' => 'новая', 'approved' => 'подтверждена', '
 <p><a href="index.php">Мои заявки</a> · <a href="logout.php">Выйти</a></p>
 <p class="err"><?= e($msg) ?></p>
 
-<!-- TODO 5 · таблица: автор (fio, email), аудитория, дата, пара, цель, статус, причина + действия.
-     Для заявок со статусом «новая» — две POST-формы:
-       подтвердить: <input type="hidden" name="id" …> <input type="hidden" name="status" value="approved">
-       отклонить:   то же + <input name="reason" placeholder="Причина отказа" required>
-     Все значения через e(). -->
 <table>
   <thead><tr><th>Автор</th><th>Аудитория</th><th>Дата</th><th>Пара</th><th>Цель</th><th>Статус</th><th>Действия</th></tr></thead>
   <tbody>
@@ -58,7 +68,21 @@ $STATUS_RU = ['new' => 'новая', 'approved' => 'подтверждена', '
       <td><?= e($b['pair']) ?></td>
       <td><?= e($b['purpose']) ?></td>
       <td><?= e($STATUS_RU[$b['status']] ?? $b['status']) ?><?= $b['reason'] ? '<br><small>' . e($b['reason']) . '</small>' : '' ?></td>
-      <td><!-- TODO: формы подтвердить/отклонить для статуса new --></td>
+      <td>
+        <?php if ($b['status'] === 'new'): ?>
+          <form method="post">
+            <input type="hidden" name="id" value="<?= e($b['id']) ?>">
+            <input type="hidden" name="status" value="approved">
+            <button>Подтвердить</button>
+          </form>
+          <form method="post">
+            <input type="hidden" name="id" value="<?= e($b['id']) ?>">
+            <input type="hidden" name="status" value="rejected">
+            <input name="reason" placeholder="Причина отказа" maxlength="255" required>
+            <button>Отклонить</button>
+          </form>
+        <?php endif; ?>
+      </td>
     </tr>
   <?php endforeach; ?>
   </tbody>
