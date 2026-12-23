@@ -1,83 +1,44 @@
 <?php
 require __DIR__ . '/db.php';
+require __DIR__ . '/lib.php';
 if (isLoggedIn()) { header('Location: index.php'); exit; }
 
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $fio       = trim($_POST['fio'] ?? '');
-    $phone     = trim($_POST['phone'] ?? '');
-    $email     = trim($_POST['email'] ?? '');
-    $password  = $_POST['password'] ?? '';
-    $password2 = $_POST['password2'] ?? '';
-
-    $fio = preg_replace('/\s+/u', ' ', $fio);
-    $email = mb_strtolower($email);
-
-    if (!preg_match('/^[А-ЯЁа-яё-]+( [А-ЯЁа-яё-]+){1,2}$/u', $fio) || mb_strlen($fio) > 190) {
-        $errors['fio'] = 'Укажи 2–3 слова кириллицей';
-    }
-    if (!preg_match('/^\+7\(\d{3}\)-\d{3}-\d{2}-\d{2}$/D', $phone)) {
-        $errors['phone'] = 'Формат: +7(912)-345-67-89';
-    }
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
-        $errors['email'] = 'Неверный формат e-mail';
-    }
-    if (!preg_match('/^(?=.*\p{L})(?=.*\d).{8,}$/u', $password)) {
-        $errors['password'] = 'Не меньше 8 символов, буквы и цифры';
-    }
-    if ($password2 !== $password) {
-        $errors['password2'] = 'Пароли не совпадают';
-    }
-
-    if (!isset($errors['email'])) {
-        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
-        $stmt->execute([$email]);
-        if ($stmt->fetch()) {
-            $errors['email'] = 'Этот e-mail уже зарегистрирован';
-        }
-    }
+    $user = [
+        'fio'      => preg_replace('/\s+/u', ' ', trim($_POST['fio'] ?? '')),
+        'phone'    => trim($_POST['phone'] ?? ''),
+        'email'    => mb_strtolower(trim($_POST['email'] ?? '')),
+        'password' => $_POST['password'] ?? '',
+    ];
+    $errors = registrationErrors($pdo, $user, $_POST['password2'] ?? '');
 
     if (!$errors) {
-        $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $pdo->prepare('INSERT INTO users (fio, phone, email, password_hash) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$fio, $phone, $email, $hash]);
+        $stmt->execute([$user['fio'], $user['phone'], $user['email'], password_hash($user['password'], PASSWORD_DEFAULT)]);
         header('Location: login.php');
         exit;
     }
 }
-?>
-<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Регистрация · КИТиС-ДЭ</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<main>
-<h1>Регистрация</h1>
-<form method="post" novalidate>
-  <label>ФИО <input name="fio" value="<?= e($_POST['fio'] ?? '') ?>"></label>
-  <span class="err"><?= e($errors['fio'] ?? '') ?></span>
 
-  <label>Телефон <input name="phone" value="<?= e($_POST['phone'] ?? '') ?>" placeholder="+7(___)___-__-__"></label>
-  <span class="err"><?= e($errors['phone'] ?? '') ?></span>
+pageStart('Регистрация', 'Регистрация');
+echo '<form method="post" novalidate>';
+$fields = [
+    ['ФИО', 'fio', 'text', ''],
+    ['Телефон', 'phone', 'text', 'placeholder="+7(___)___-__-__"'],
+    ['E-mail', 'email', 'email', ''],
+    ['Пароль', 'password', 'password', ''],
+    ['Повтори пароль', 'password2', 'password', ''],
+];
+foreach ($fields as [$label, $name, $type, $extra]) {
+    field($label, $name, $type, $type === 'password' ? '' : ($_POST[$name] ?? ''), $extra);
+    errorLine($errors[$name] ?? '');
+}
+echo '<button>Зарегистрироваться</button></form>';
+echo '<p><a href="login.php">Уже есть аккаунт? Войти</a></p>';
 
-  <label>E-mail <input name="email" type="email" value="<?= e($_POST['email'] ?? '') ?>"></label>
-  <span class="err"><?= e($errors['email'] ?? '') ?></span>
-
-  <label>Пароль <input name="password" type="password"></label>
-  <span class="err"><?= e($errors['password'] ?? '') ?></span>
-
-  <label>Повтори пароль <input name="password2" type="password"></label>
-  <span class="err"><?= e($errors['password2'] ?? '') ?></span>
-
-  <button>Зарегистрироваться</button>
-</form>
-<p><a href="login.php">Уже есть аккаунт? Войти</a></p>
-</main>
+$mask = <<<'JS'
 <script>
 /* Маска телефона при вводе (проверка всё равно повторяется на сервере). */
 document.querySelector('[name="phone"]').addEventListener('input', function () {
@@ -89,5 +50,5 @@ document.querySelector('[name="phone"]').addEventListener('input', function () {
   this.value = result;
 });
 </script>
-</body>
-</html>
+JS;
+pageEnd($mask);

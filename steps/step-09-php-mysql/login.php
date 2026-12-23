@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/db.php';
+require __DIR__ . '/lib.php';
 if (isLoggedIn()) { header('Location: index.php'); exit; }
 
 $error = '';
@@ -22,25 +23,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $error = 'Неверный e-mail или пароль';
 }
-?>
-<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Вход · КИТиС-ДЭ</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<main>
-<h1>Вход</h1>
-<form method="post" novalidate>
-  <label>E-mail <input name="email" type="email" value="<?= e($_POST['email'] ?? '') ?>"></label>
-  <label>Пароль <input name="password" type="password"></label>
-  <button>Войти</button>
-  <p class="err"><?= e($error) ?></p>
-</form>
-<p><a href="register.php">Нет аккаунта? Зарегистрироваться</a></p>
-</main>
-</body>
-</html>
+
+pageStart('Вход', 'Вход');
+echo '<form method="post" novalidate>';
+field('E-mail', 'email', 'email', $_POST['email'] ?? '');
+field('Пароль', 'password', 'password');
+echo '<button>Войти</button><p class="err">' . e($error) . '</p></form>';
+echo '<p><a href="register.php">Нет аккаунта? Зарегистрироваться</a></p>';
+pageEnd();
